@@ -1,0 +1,48 @@
+cla<!DOCTYPE html>
+<!-- Открой в браузере и нажми кнопку — иконки сохранятся автоматически -->
+<html>
+<body style="font-family:sans-serif;padding:20px">
+<h3>Генератор иконок MTS Link Daily</h3>
+<p>Нажми кнопку — скачаются 3 иконки. Положи их в папку icons/</p>
+<button onclick="gen()">Скачать иконки</button>
+<div id="out" style="margin-top:16px;display:flex;gap:12px;align-items:flex-end"></div>
+<script>
+function drawIcon(size) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d");
+  const r = size / 2;
+
+  // Фон — красный круг
+  ctx.beginPath();
+  ctx.arc(r, r, r, 0, Math.PI * 2);
+  ctx.fillStyle = "#e30611";
+  ctx.fill();
+
+  // Буква D (Daily) белая
+  ctx.fillStyle = "#fff";
+  ctx.font = `bold ${Math.round(size * 0.52)}px Arial`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("D", r, r + size * 0.03);
+
+  return c;
+}
+
+function gen() {
+  const out = document.getElementById("out");
+  out.innerHTML = "";
+  [16, 48, 128].forEach(size => {
+    const c = drawIcon(size);
+    out.appendChild(c);
+    c.toBlob(blob => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `icon${size}.png`;
+      a.click();
+    });
+  });
+}
+</script>
+</body>
+</html>
