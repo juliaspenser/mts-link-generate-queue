@@ -263,6 +263,58 @@
     }
   }
 
+  // ── Прокрутка списка участников ───────────────────────────────────────────
+  async function scrollParticipantsList() {
+    const containerSelectors = [
+      '[class*="ParticipantList"]',
+      '[class*="participantList"]',
+      '[class*="participants-list"]',
+      '[class*="participantsList"]',
+      '[class*="Participants"] [class*="list"]',
+      '[class*="participants"] [class*="list"]',
+      '[class*="UserList"]',
+      '[class*="userList"]',
+      '[class*="MemberList"]',
+      '[class*="memberList"]',
+      '[class*="AttendeeList"]',
+      '[class*="attendeeList"]',
+    ];
+
+    let container = null;
+    for (const sel of containerSelectors) {
+      const el = document.querySelector(sel);
+      if (el && el.scrollHeight > el.clientHeight) {
+        container = el;
+        break;
+      }
+    }
+
+    if (!container) return;
+
+    const STEP = 300;
+    const PAUSE = 400;
+    let noChangeRounds = 0;
+
+    while (noChangeRounds < 2) {
+      const prevCount = state.participants.length;
+      container.scrollTop += STEP;
+      await new Promise((r) => setTimeout(r, PAUSE));
+      scrapeDOM();
+
+      if (state.participants.length > prevCount) {
+        noChangeRounds = 0;
+      } else {
+        noChangeRounds++;
+      }
+
+      if (container.scrollTop + container.clientHeight >= container.scrollHeight - 10) {
+        break;
+      }
+    }
+
+    container.scrollTop = 0;
+  }
+
   // ── Открытие панели участников ────────────────────────────────────────────
   function openParticipantsPanel() {
     const selectors = [
@@ -431,6 +483,35 @@
     return null;
   }
 
+  function isChatPanelOpen() {
+    const chatInputSelectors = [
+      '[class*="chat"] textarea',
+      '[class*="Chat"] textarea',
+      '[class*="message-input"] textarea',
+      '[class*="messageInput"] textarea',
+      '[class*="chat-input"] textarea',
+      'textarea[placeholder*="сообщение"]',
+      'textarea[placeholder*="message"]',
+      'textarea[placeholder*="Написать"]',
+      '[contenteditable="true"][class*="chat"]',
+      '[contenteditable="true"][class*="Chat"]',
+      '[contenteditable="true"][class*="input"]',
+      '[contenteditable="true"][class*="Input"]',
+      '[contenteditable="true"][class*="message"]',
+      '[contenteditable="true"][class*="Message"]',
+      '[contenteditable="true"][class*="editor"]',
+      '[contenteditable="true"][class*="Editor"]',
+      '[contenteditable="true"][placeholder*="сообщение"]',
+      '[contenteditable="true"][placeholder*="Написать"]',
+      '[contenteditable="true"][data-placeholder]',
+    ];
+    for (const sel of chatInputSelectors) {
+      const el = document.querySelector(sel);
+      if (el && el.offsetParent !== null) return true;
+    }
+    return false;
+  }
+
   function openChatPanel() {
     const selectors = [
       'button[class*="chat"]',
@@ -458,9 +539,11 @@
   }
 
   async function postToChat(text) {
-    // Открываем панель чата перед отправкой
-    openChatPanel();
-    await new Promise((r) => setTimeout(r, 600));
+    // Открываем панель чата только если она ещё не открыта
+    if (!isChatPanelOpen()) {
+      openChatPanel();
+      await new Promise((r) => setTimeout(r, 600));
+    }
 
     // Способ 1: симуляция ввода в поле чата (не требует токена)
     const sent = simulateChatInput(text);
@@ -599,6 +682,8 @@
             await new Promise((r) => setTimeout(r, 800));
             scrapeDOM();
           }
+          // Прокручиваем список, чтобы загрузить всех участников при виртуальном скролле
+          await scrollParticipantsList();
           if (state.participants.length === 0) {
             await fetchParticipantsViaAPI();
           }

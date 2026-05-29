@@ -68,6 +68,8 @@ popup → background:
 
 ## Известные ограничения
 
-- Парсинг DOM завязан на CSS-классах MTS Link — при смене CSS Modules хэшей может потребоваться обновление `PARTICIPANT_SELECTORS` в `content.js`
+- Парсинг DOM завязан на CSS-классах MTS Link — при смене CSS Modules хэшей может потребоваться обновление `PARTICIPANT_SELECTORS` и `containerSelectors` в `scrollParticipantsList()` в `content.js`
 - Отправка в чат через симуляцию DOM-ввода (`execCommand`) — deprecated API, но продолжает работать во всех текущих браузерах
 - Токен авторизации ищется эвристически: если MTS Link изменит механизм хранения сессий, потребуется обновить `getTokenFromStorage()` в `content.js`
+- Автоскролл списка участников (`scrollParticipantsList`) работает только если список рендерится в DOM-контейнере с overflow scroll; при server-side pagination через API скролл не поможет и данные будут получены через `fetchParticipantsViaAPI()`
+- `isChatPanelOpen()` определяет открытость чата по наличию видимого поля ввода — если MTS Link изменит структуру чата, потребуется обновить селекторы в этой функции
